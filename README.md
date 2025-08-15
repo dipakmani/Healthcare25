@@ -1,7 +1,7 @@
 import os
 import csv
 import random
-from datetime import date
+from datetime import date, timedelta
 from faker import Faker
 import pandas as pd
 
@@ -32,6 +32,15 @@ COUNTRY_STATES = {
     "Canada": ["Ontario", "Quebec", "British Columbia", "Alberta", "Manitoba"]
 }
 
+# Hospital provider names by country
+HOSPITAL_PROVIDERS = {
+    "India": ["Apollo Hospitals", "Fortis Healthcare", "Max Healthcare", "Manipal Hospitals", "Narayana Health"],
+    "USA": ["Mayo Clinic", "Cleveland Clinic", "Johns Hopkins Medicine", "Mass General Brigham", "UCLA Health"],
+    "UK": ["NHS Trust", "Bupa UK", "Spire Healthcare", "Nuffield Health", "Circle Health Group"],
+    "Australia": ["Ramsay Health Care", "St Vincent’s Health", "Healthscope", "Mater Health Services", "Calvary Health Care"],
+    "Canada": ["Maple Health Network", "Medisys Health Group", "North York General", "Sunnybrook Health", "Unity Health Toronto"]
+}
+
 # ---------------------------
 # Faker setup
 # ---------------------------
@@ -53,7 +62,8 @@ for i in range(1, NUM_HOSPITALS + 1):
     state = random.choice(COUNTRY_STATES[country])
     hospital_pool.append({
         "hospitalid": f"H{i:03d}",
-        "hospitalname": f"Hospital_{i:02d}",
+        "hospitalname": f"{fake.last_name()} {random.choice(['Medical Center', 'General Hospital', 'Clinic', 'Specialty Hospital'])}",
+        "hospitalprovidername": random.choice(HOSPITAL_PROVIDERS[country]),
         "hospitaltype": random.choice(["General", "Specialty"]),
         "accreditation_level": random.choice(["Level A", "Level B", "Level C"]),
         "bed_capacity": random.randint(100, 1000),
@@ -146,11 +156,11 @@ for i in range(repeat_rows):
 # Columns
 # ---------------------------
 COLUMNS = [
-    "visitid","patientid","patient_fullname","patientgender","age","patientdob","patientaddress","patientcity","patientstate","patientcountry","patientpostalcode",
+    "visitid","admission_date","discharge_date","patientid","patient_fullname","patientgender","age","patientdob","patientaddress","patientcity","patientstate","patientcountry","patientpostalcode",
     "patient_satisfactionsxore","patient_bloodgroup","patientwaittime",
     "Doctorid","doctorfullname","doctor_specialization","doctorcontactnumber","doctoryears_experience","doctoremail","doctor_shift_type",
     "departmentid","departmentname","deptspeciality","Departmentreferral","floor_number",
-    "hospitalid","hospitalname","hospitaltype","accreditation_level","bed_capacity","hospital_address","hospitalstate","hospitalcity","hospitalcountry","hospitalpostalcode",
+    "hospitalid","hospitalname","hospitalprovidername","hospitaltype","accreditation_level","bed_capacity","hospital_address","hospitalstate","hospitalcity","hospitalcountry","hospitalpostalcode",
     "total_billing_amount","insurancecoveredamount","patient_covered_amount",
     "full_date","diagnosisid","diagnosiscode","diagnosisdiscription","diagnosiscategory",
     "insuranceproviderid","insuranceprovidername","insuranceplan_type","coverage_percentage","contact_number","insurance_email"
@@ -160,7 +170,10 @@ COLUMNS = [
 # Row factory
 # ---------------------------
 def make_visit_row(i, repeat_patient=None):
-    full_date = fake.date_between(start_date="-3y", end_date="today")
+    admission_date = fake.date_between(start_date="-3y", end_date="today")
+    discharge_date = admission_date + timedelta(days=random.randint(0, 15))
+    full_date = admission_date  # keep full_date aligned with admission date
+
     if repeat_patient:
         pat = repeat_patient
         age = calc_age(pat["patientdob"], full_date)
@@ -195,6 +208,8 @@ def make_visit_row(i, repeat_patient=None):
 
     return {
         "visitid": f"V{i:07d}",
+        "admission_date": admission_date.isoformat(),
+        "discharge_date": discharge_date.isoformat(),
         "patientid": pat["patientid"],
         "patient_fullname": pat["patient_fullname"],
         "patientgender": pat["patientgender"],
@@ -225,6 +240,7 @@ def make_visit_row(i, repeat_patient=None):
 
         "hospitalid": hosp["hospitalid"],
         "hospitalname": hosp["hospitalname"],
+        "hospitalprovidername": hosp["hospitalprovidername"],
         "hospitaltype": hosp["hospitaltype"],
         "accreditation_level": hosp["accreditation_level"],
         "bed_capacity": hosp["bed_capacity"],
